@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anti money laundering detection: which transfer is laundering?</title>
+<meta name="description" content="A Python notebook that compares nine kinds of machine learning model, including two neural networks, to flag money laundering in IBM's synthetic bank transactions. Rerun results, a live decision tree you can try, and honest limits.">
+<meta property="og:title" content="Anti money laundering detection">
+<meta property="og:description" content="Nine kinds of model try to flag laundering in IBM's synthetic bank transfers. Rerun results, a tree you can try, and the limits.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rafsunsheikh.github.io/money_laundering/">
+<meta name="theme-color" content="#472913">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%274%27 fill=%27%23472913%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%277%27 fill=%27%23c79a3e%27/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("fonts/bricolage-grotesque-latin.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --bg: #472913;
+  --surface: #55321a;
+  --surface-2: #61391e;
+  --ink: #e4e0cf;
+  --muted: #c9b79c;
+  --accent: #525e1b;
+  --accent-hover: #606d21;
+  --accent-ink: #f1eedf;
+  --field-1: #c79a3e;
+  --field-1-ink: #2b170a;
+  --field-2: #525e1b;
+  --field-2-ink: #ece8d6;
+  --flag: #e0a24a;
+
+  --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --step-head: clamp(2.25rem, 1.3rem + 3.6vw, 4.5rem);
+  --step-display: clamp(2.75rem, 1rem + 6.4vw, 7.25rem);
+
+  --margin: clamp(16px, 2.4vw, 32px);
+  --gap-section: clamp(112px, 12vw, 200px);
+  --radius: 4px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --font: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 24px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: var(--step-body); line-height: 1.5;
+  font-optical-sizing: auto; overflow-x: hidden;
+}
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: 0.18em; text-decoration-thickness: 1.5px; }
+a:hover { text-decoration-thickness: 2.5px; }
+::selection { background: var(--field-1); color: var(--field-1-ink); }
+:focus-visible { outline: 3px solid var(--field-1); outline-offset: 3px; border-radius: 2px; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; line-height: 0.96; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.wrap { padding-inline: var(--margin); max-width: 1600px; margin-inline: auto; }
+.num { font-variant-numeric: tabular-nums; }
+.skip { position: absolute; left: -9999px; top: 8px; background: var(--ink); color: var(--bg); padding: 10px 14px; z-index: 10; }
+.skip:focus { left: 8px; }
+
+/* Navigation */
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 20px; font-size: 15px; }
+.wordmark { font-weight: 600; text-decoration: none; letter-spacing: -0.01em; min-height: 44px; display: inline-flex; align-items: center; }
+.nav ul { list-style: none; display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); margin: 0; padding: 0; }
+.nav ul a { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.nav ul a:hover { text-decoration: underline; }
+.btn {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 18px;
+  background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 500;
+  border-radius: var(--radius); border: 0; font: inherit; font-weight: 500; cursor: pointer;
+  transition: background-color .2s var(--ease), transform .2s var(--ease);
+}
+.btn:hover { background: var(--accent-hover); text-decoration: none; }
+.btn:active { transform: translateY(1px) scale(0.98); }
+.btn svg { width: 18px; height: 18px; flex: none; }
+
+/* Hero */
+.hero { min-height: calc(100svh - 84px); display: grid; align-content: center; gap: 48px; padding-block: 16px 40px; }
+.hero-line { display: grid; grid-template-columns: 1fr minmax(300px, 33vw) 1fr; align-items: center; gap: clamp(16px, 2vw, 32px); }
+.hero h1 { display: contents; }
+.hero h1 .half { font-size: clamp(40px, 5.2vw, 84px); font-weight: 600; letter-spacing: -0.04em; line-height: 0.95; }
+.hero h1 .half:last-child { text-align: right; white-space: nowrap; }
+.reel { position: relative; height: calc(var(--card-h) + 20px); overflow: hidden; border-radius: var(--radius); }
+.reel-track { display: grid; gap: 20px; animation: reel 16s var(--ease) infinite; }
+@keyframes reel {
+  0%, 20% { transform: translateY(0); }
+  25%, 45% { transform: translateY(calc(-1 * (var(--card-h) + 20px))); }
+  50%, 70% { transform: translateY(calc(-2 * (var(--card-h) + 20px))); }
+  75%, 95% { transform: translateY(calc(-3 * (var(--card-h) + 20px))); }
+  100% { transform: translateY(calc(-4 * (var(--card-h) + 20px))); }
+}
+.reel { --card-h: clamp(260px, 20vw, 340px); padding-top: 20px; }
+.txn {
+  height: var(--card-h); background: var(--ink); color: #2b170a; border-radius: var(--radius);
+  padding: clamp(16px, 1.6vw, 26px); display: grid; grid-template-rows: auto 1fr auto; gap: 10px;
+  font-size: 15px; letter-spacing: 0; line-height: 1.35;
+}
+.txn header { display: flex; justify-content: space-between; gap: 12px; color: #5b4630; }
+.txn .amount { font-size: clamp(30px, 2.8vw, 48px); font-weight: 600; letter-spacing: -0.03em; line-height: 1; align-self: center; }
+.txn .amount small { font-size: 0.42em; font-weight: 500; letter-spacing: 0; margin-left: 6px; }
+.txn dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.txn dt { color: #6a5338; font-size: 13px; }
+.txn dd { margin: 0; font-weight: 500; }
+.txn .label { display: inline-block; padding: 2px 10px; border-radius: 99px; font-weight: 600; font-size: 14px; }
+.txn .label.yes { background: #7a2e12; color: #f6e6d2; }
+.txn .label.no { background: #d6d1bb; color: #2b170a; }
+.hero-foot { display: flex; justify-content: space-between; align-items: end; gap: 24px 48px; flex-wrap: wrap; }
+.hero-foot .say { display: grid; gap: 24px; justify-items: start; }
+.hero-foot .say p { font-size: var(--step-lead); max-width: 38ch; line-height: 1.35; }
+.hero-foot .meta { font-size: 15px; color: var(--muted); max-width: 40ch; text-align: right; }
+
+section { padding-top: var(--gap-section); }
+.h2 { font-size: var(--step-head); }
+.lead { font-size: var(--step-lead); line-height: 1.4; }
+.soft { color: var(--muted); }
+
+/* Intro */
+.intro { display: grid; grid-template-columns: repeat(12, 1fr); gap: 32px clamp(16px, 2vw, 32px); align-items: start; }
+.intro .text { grid-column: 1 / span 6; display: grid; gap: 28px; }
+.intro .statement { font-size: clamp(24px, 2.3vw, 36px); line-height: 1.22; letter-spacing: -0.015em; max-width: 25em; }
+.intro figure { grid-column: 8 / span 5; margin: 0; }
+.chart-frame { background: #fbfaf5; border-radius: var(--radius); padding: clamp(8px, 1vw, 16px); }
+figcaption { font-size: 15px; color: var(--muted); margin-top: 12px; max-width: 52ch; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; margin: 0; }
+.facts dt { font-size: 15px; color: var(--muted); }
+.facts dd { margin: 2px 0 0; font-size: clamp(28px, 2.6vw, 40px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+
+/* Stairs */
+.stairs { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: clamp(16px, 2vw, 32px); row-gap: 56px; }
+.stair { grid-column: var(--start) / span 6; }
+.stair h3, .stair h2 { font-size: clamp(34px, 4.2vw, 70px); line-height: 1; }
+.stair p { margin-top: 14px; max-width: 40ch; }
+.stair:last-child h3 { color: var(--field-1); }
+
+/* Try it */
+.try { display: grid; grid-template-columns: repeat(12, 1fr); gap: 40px clamp(16px, 2vw, 32px); }
+.try-head { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px clamp(16px, 2vw, 32px); align-items: end; }
+.try-head h2 { grid-column: 1 / span 7; }
+.try-head p { grid-column: 8 / span 5; }
+.checker { grid-column: 1 / span 7; background: var(--surface); border-radius: var(--radius); padding: clamp(20px, 2.4vw, 36px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
+.field { display: grid; gap: 6px; font-size: 15px; }
+.field.wide { grid-column: 1 / -1; }
+.field label, .field legend { color: var(--muted); }
+.field input, .field select {
+  font: inherit; font-size: 17px; color: var(--ink); background: var(--surface-2);
+  border: 0; border-bottom: 2px solid #8a6a49; border-radius: var(--radius) var(--radius) 0 0;
+  padding: 10px 12px; min-height: 46px; width: 100%;
+}
+.field input:focus-visible, .field select:focus-visible { outline: 3px solid var(--field-1); outline-offset: 1px; }
+.field .hint { color: var(--muted); font-size: 14px; }
+.toggle { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 17px; color: var(--ink); cursor: pointer; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--field-1); }
+.presets { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.presets span { color: var(--muted); font-size: 15px; margin-right: 4px; }
+.chip { font: inherit; font-size: 15px; background: var(--surface-2); color: var(--ink); border: 0; border-radius: 99px; padding: 8px 16px; min-height: 44px; cursor: pointer; transition: background-color .2s var(--ease); }
+.chip:hover { background: #734526; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.verdict { grid-column: 9 / span 4; align-self: start; position: sticky; top: 24px; display: grid; gap: 18px; }
+.verdict .score { font-size: clamp(64px, 8vw, 132px); font-weight: 600; letter-spacing: -0.045em; line-height: 0.9; }
+.verdict .call { font-size: var(--step-lead); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+.verdict .call.flag { color: var(--flag); }
+.meter { height: 14px; background: var(--surface); border-radius: 99px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--field-1); border-radius: 99px; transition: width .5s var(--ease); }
+.path { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 15px; color: var(--muted); }
+.path li b { color: var(--ink); font-weight: 500; }
+
+/* Results */
+.results-head h2 { padding-left: 3vw; max-width: 13ch; }
+.results { display: grid; grid-template-columns: repeat(12, 1fr); gap: 32px clamp(16px, 2vw, 32px); margin-top: 72px; align-items: start; }
+.results .side { grid-column: 1 / span 5; display: grid; gap: 24px; align-self: start; }
+.results .table-wrap { grid-column: 7 / span 6; }
+table { width: 100%; border-collapse: collapse; font-size: 16px; }
+caption { text-align: left; color: var(--muted); font-size: 15px; padding-bottom: 14px; caption-side: top; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 14px; padding: 0 8px 10px 0; }
+th.r, td.r { text-align: right; }
+td { padding: 9px 8px 9px 0; vertical-align: middle; }
+tbody tr:nth-child(odd) td { background: rgba(255, 240, 210, 0.045); }
+tbody td:first-child { padding-left: 10px; }
+td .bar { display: block; height: 6px; background: var(--surface-2); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+td .bar i { display: block; height: 100%; background: var(--field-1); border-radius: 99px; }
+tr.best td { color: var(--ink); font-weight: 600; }
+.table-note { margin-top: 16px; font-size: 15px; color: var(--muted); max-width: 60ch; }
+
+/* Charts gallery */
+.charts-head { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px clamp(16px, 2vw, 32px); align-items: end; }
+.charts-head h2 { grid-column: 1 / span 7; }
+.charts-head p { grid-column: 8 / span 5; }
+.charts { display: grid; grid-template-columns: repeat(12, 1fr); gap: 48px clamp(16px, 2vw, 32px); margin-top: 64px; }
+.charts figure { margin: 0; }
+.charts .c1 { grid-column: 1 / span 7; }
+.charts .c2 { grid-column: 9 / span 4; align-self: end; }
+.charts .c3 { grid-column: 2 / span 5; }
+.charts .c4 { grid-column: 7 / span 6; margin-top: 15vw; }
+
+/* Limits (ochre field) */
+.limits { background: var(--field-1); color: var(--field-1-ink); margin-top: var(--gap-section); padding-block: clamp(80px, 9vw, 150px); }
+.limits ::selection { background: var(--field-1-ink); color: var(--field-1); }
+.limits :focus-visible { outline-color: var(--field-1-ink); }
+.limits-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 56px clamp(16px, 2vw, 32px); }
+.limits h2 { grid-column: 1 / span 6; }
+.limits .lead { grid-column: 7 / span 6; }
+.limit { grid-column: span 6; display: grid; gap: 12px; max-width: 52ch; align-content: start; }
+.limit h3 { font-size: clamp(26px, 2.2vw, 36px); line-height: 1.05; letter-spacing: -0.025em; }
+.limit .big { font-size: clamp(44px, 5vw, 80px); font-weight: 600; letter-spacing: -0.04em; line-height: 0.95; }
+.month-bars { display: grid; gap: 8px; margin-top: 6px; font-size: 15px; }
+.month-bars div { display: grid; grid-template-columns: 6.5em 1fr 4.5em; gap: 10px; align-items: center; }
+.month-bars .track { height: 16px; display: flex; gap: 2px; }
+.month-bars .n { background: #2b170a; height: 100%; }
+.month-bars .l { background: #7a2e12; height: 100%; }
+.legend { display: flex; gap: 20px; font-size: 15px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 6px; border-radius: 2px; }
+.limits a { color: var(--field-1-ink); }
+
+/* FAQ */
+.faq h2 { font-size: clamp(44px, 5.5vw, 92px); }
+.faq-list { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: clamp(16px, 2vw, 32px); margin-top: 80px; }
+.faq-list > div { grid-column: 5 / span 8; display: grid; gap: 12px; }
+details { border-radius: var(--radius); padding: 14px 24px; margin-inline: -24px; transition: background-color .25s var(--ease); }
+details[open] { background: var(--surface); padding-bottom: 24px; }
+summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 24px; align-items: center; font-size: clamp(19px, 1.5vw, 24px); min-height: 44px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 12px; height: 12px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-4px); transition: transform .25s var(--ease); }
+details[open] summary::after { transform: rotate(-135deg) translateY(-2px); }
+details p { margin-top: 12px; max-width: 58ch; font-size: 17px; }
+details code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; background: var(--surface-2); padding: 1px 6px; border-radius: 3px; }
+
+/* Footer */
+footer { background: var(--field-2); color: var(--field-2-ink); margin-top: var(--gap-section); min-height: 90svh; display: grid; grid-template-rows: auto 1fr auto auto; padding-block: 40px 28px; }
+footer > .wrap { width: 100%; }
+footer ::selection { background: var(--field-2-ink); color: var(--field-2); }
+.foot-top { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px clamp(16px, 2vw, 32px); font-size: 15px; }
+.foot-top .notes { grid-column: 1 / span 7; display: grid; gap: 6px; max-width: 60ch; }
+.foot-top .top { grid-column: 12 / span 1; justify-self: end; }
+.foot-top a { min-height: 44px; display: inline-flex; align-items: center; }
+.foot-big { align-self: end; padding-bottom: 40px; }
+.foot-big p { font-size: 17px; margin-bottom: 18px; }
+.foot-big a { font-size: clamp(30px, 6.6vw, 124px); font-weight: 600; letter-spacing: -0.045em; line-height: 0.95; text-decoration: none; display: inline-block; overflow-wrap: anywhere; }
+.foot-big a:hover { text-decoration: underline; text-decoration-thickness: 4px; }
+.foot-meta { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 16px 32px; font-size: 14px; line-height: 1.5; }
+.foot-meta > :last-child { text-align: right; }
+.foot-meta a { display: inline-block; padding-block: 12px; margin-block: -12px; }
+
+/* Motion: content is visible by default; script adds the rise */
+.js .rise { opacity: 0; transform: translateY(24px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
+.js .rise.in { opacity: 1; transform: none; }
+.charts img, .intro img { transition: transform 1.2s var(--ease); }
+.charts figure:hover img { transform: scale(1.015); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reel-track { animation: none; }
+  .js .rise { opacity: 1; transform: none; transition: none; }
+  .meter i, .charts img { transition: none; }
+}
+
+/* Tablet */
+@media (max-width: 1080px) {
+  .hero-line { grid-template-columns: 1fr; gap: 20px; }
+  .hero h1 .half { font-size: clamp(40px, 8vw, 72px); }
+  .hero h1 .half:last-child { text-align: right; }
+  .reel { --card-h: 240px; }
+  .intro .text, .intro figure { grid-column: 1 / -1; }
+  .try-head h2, .try-head p, .checker, .verdict { grid-column: 1 / -1; }
+  .verdict { position: static; }
+  .results .side, .results .table-wrap { grid-column: 1 / -1; }
+  .charts .c1, .charts .c2, .charts .c3, .charts .c4 { grid-column: 1 / -1; margin-top: 0; }
+  .charts-head h2, .charts-head p { grid-column: 1 / -1; }
+  .limits h2, .limits .lead, .limit { grid-column: 1 / -1; }
+  .faq-list > div { grid-column: 1 / -1; }
+}
+/* Phone */
+@media (max-width: 640px) {
+  .nav ul .hide-sm { display: none; }
+  .nav .btn { padding: 10px 14px; }
+  .hero { min-height: auto; gap: 28px; }
+  .hero h1 .half { font-size: 10.5vw; }
+  .reel { --card-h: 236px; }
+  .hero-foot { flex-direction: column; align-items: start; }
+  .hero-foot .meta { text-align: left; }
+  .stairs { row-gap: 40px; }
+  .stair { grid-column: 1 / -1; padding-left: calc(var(--n) * 6vw); }
+  .stair h3, .stair h2 { font-size: 8.4vw; }
+  .checker { grid-template-columns: 1fr; }
+  .results-head h2 { padding-left: 0; }
+  table { font-size: 15px; }
+  .hide-col { display: none; }
+  .facts dd { font-size: 28px; }
+  details { margin-inline: calc(-1 * var(--margin)); padding-inline: var(--margin); border-radius: 0; }
+  .foot-top .top { grid-column: 1 / -1; justify-self: start; }
+  .foot-top .notes { grid-column: 1 / -1; }
+  .foot-big a { font-size: 7vw; }
+  .foot-meta { grid-template-columns: 1fr; }
+  .foot-meta > :last-child { text-align: left; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+  <nav class="nav" aria-label="Main">
+    <a class="wordmark" href="#top">money_laundering</a>
+    <ul>
+      <li class="hide-sm"><a href="#how">How it works</a></li>
+      <li class="hide-sm"><a href="#try">Try it</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a class="btn" href="https://github.com/rafsunsheikh/money_laundering"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></li>
+    </ul>
+  </nav>
+</div>
+
+<main id="main">
+<header class="wrap hero" id="top">
+  <div class="hero-line">
+    <h1><span class="half">Which transfer</span>
+      <span class="reel" data-ui aria-label="Four example transactions from the IBM synthetic dataset, two of them marked as laundering" role="img">
+        <span class="reel-track" aria-hidden="true">
+          <span class="txn"><header><span>14:16 · ACH</span><span class="label yes">Laundering</span></header><span class="amount num">834.61<small>EUR</small></span><dl><div><dt>From bank</dt><dd class="num">1142614</dd></div><div><dt>To bank</dt><dd class="num">2131347</dd></div><div><dt>Paid in</dt><dd>Euro</dd></div></dl></span>
+          <span class="txn"><header><span>00:29 · Credit card</span><span class="label no">Normal</span></header><span class="amount num">149.82<small>CAD</small></span><dl><div><dt>From bank</dt><dd class="num">110154</dd></div><div><dt>To bank</dt><dd class="num">29</dd></div><div><dt>Paid in</dt><dd>Canadian dollar</dd></div></dl></span>
+          <span class="txn"><header><span>02:57 · ACH</span><span class="label yes">Laundering</span></header><span class="amount num">18,407.83<small>USD</small></span><dl><div><dt>From bank</dt><dd class="num">23376</dd></div><div><dt>To bank</dt><dd class="num">1922</dd></div><div><dt>Paid in</dt><dd>US dollar</dd></div></dl></span>
+          <span class="txn"><header><span>20:41 · Credit card</span><span class="label no">Normal</span></header><span class="amount num">3,681.94<small>CNY</small></span><dl><div><dt>From bank</dt><dd class="num">123058</dd></div><div><dt>To bank</dt><dd class="num">234197</dd></div><div><dt>Paid in</dt><dd>Yuan</dd></div></dl></span>
+          <span class="txn"><header><span>14:16 · ACH</span><span class="label yes">Laundering</span></header><span class="amount num">834.61<small>EUR</small></span><dl><div><dt>From bank</dt><dd class="num">1142614</dd></div><div><dt>To bank</dt><dd class="num">2131347</dd></div><div><dt>Paid in</dt><dd>Euro</dd></div></dl></span>
+        </span>
+      </span>
+      <span class="half">is laundering?</span></h1>
+  </div>
+  <div class="hero-foot">
+    <div class="say">
+      <p>A Python notebook that compares nine kinds of machine learning model, from logistic regression to a deep network, to flag money laundering in IBM's synthetic bank transfers.</p>
+      <a class="btn" href="https://github.com/rafsunsheikh/money_laundering">Read the code on GitHub</a>
+    </div>
+    <p class="meta">Every transfer on this page is made up by IBM's simulator. No real person or bank account appears anywhere in the data.</p>
+  </div>
+</header>
+
+<section class="wrap intro" aria-labelledby="what">
+  <div class="text">
+    <h2 id="what" class="h2 rise">What it is</h2>
+    <p class="statement rise" style="--i:1">The notebook keeps every laundering transfer from IBM's six files, adds half a million normal ones, and asks each model to tell them apart.</p>
+    <dl class="facts rise" style="--i:2">
+      <div><dt>Transfers used</dt><dd class="num">886,163</dd></div>
+      <div><dt>Marked as laundering</dt><dd class="num">386,163</dd></div>
+      <div><dt>Features per transfer</dt><dd class="num">16</dd></div>
+      <div><dt>Kinds of model</dt><dd class="num">9</dd></div>
+    </dl>
+    <p class="rise" style="--i:3">Built in August and September 2024 on Kaggle with pandas, scikit-learn, XGBoost, CatBoost and TensorFlow. The two notebooks and this page are in the <a href="https://github.com/rafsunsheikh/money_laundering">GitHub repository</a>.</p>
+  </div>
+  <figure class="rise" style="--i:2">
+    <div class="chart-frame"><img src="img/notebook/class-balance.png" width="597" height="433" alt="Bar chart from the notebook: 500,000 normal transfers (label 0) and 386,163 laundering transfers (label 1)."></div>
+    <figcaption>From the notebook: the balanced data, 500,000 normal transfers (0) against 386,163 laundering ones (1).</figcaption>
+  </figure>
+</section>
+
+<section class="wrap" id="how" aria-labelledby="how-1">
+  <div class="stairs">
+    <div class="stair rise" style="--start:1;--n:0"><h2 id="how-1">First, pull out the laundering.</h2><p>IBM's files are too big for memory, so the extraction notebook reads them 10,000 rows at a time and keeps only the rows marked as laundering.</p></div>
+    <div class="stair rise" style="--start:3;--n:1"><h3>Then even the odds.</h3><p>All 386,163 laundering transfers stay. 500,000 normal transfers are sampled at random so the models are not swamped by the normal class.</p></div>
+    <div class="stair rise" style="--start:5;--n:2"><h3>Turn each row into numbers.</h3><p>Hour and minute from the timestamp, a same account flag, currencies replaced by how common they are, and one column per payment format.</p></div>
+    <div class="stair rise" style="--start:7;--n:3"><h3>Train nine kinds of model.</h3><p>Logistic regression, decision trees, random forest, extra trees, AdaBoost, CatBoost, XGBoost, an MLP and a Keras network, scored on a held out 20%.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="try" aria-labelledby="try-h">
+  <div class="try">
+    <div class="try-head">
+      <h2 id="try-h" class="h2 rise">Score a transfer yourself</h2>
+      <p class="rise" style="--i:1">This is the notebook's tuned decision tree (gini, depth 8), retrained on the same data and running in your browser. Change a field and it walks the tree again. Nothing you type leaves this page.</p>
+    </div>
+    <form class="checker rise" id="checker" data-ui aria-describedby="checker-note" onsubmit="return false">
+      <div class="presets" role="group" aria-label="Example transfers">
+        <span>Start from</span>
+        <button type="button" class="chip" data-preset="0" aria-pressed="true">ACH at 14:16</button>
+        <button type="button" class="chip" data-preset="1" aria-pressed="false">Card at 00:29</button>
+        <button type="button" class="chip" data-preset="2" aria-pressed="false">Cheque, same account</button>
+      </div>
+      <div class="field"><label for="f-format">Payment format</label>
+        <select id="f-format" name="format"><option>ACH</option><option>Bitcoin</option><option>Cash</option><option>Cheque</option><option>Credit Card</option><option>Reinvestment</option><option>Wire</option></select></div>
+      <div class="field"><label for="f-amount">Amount</label>
+        <input id="f-amount" name="amount" type="number" inputmode="decimal" min="0" step="0.01" value="834.61"></div>
+      <div class="field"><label for="f-paycur">Paid in</label><select id="f-paycur" name="paycur"></select></div>
+      <div class="field"><label for="f-reccur">Received in</label><select id="f-reccur" name="reccur"></select></div>
+      <div class="field"><label for="f-time">Time of day</label>
+        <input id="f-time" name="time" type="time" value="14:16"></div>
+      <div class="field"><label for="f-from">Sending bank number</label>
+        <input id="f-from" name="from" type="number" inputmode="numeric" min="0" step="1" value="1142614" aria-describedby="f-from-hint">
+        <span class="hint" id="f-from-hint">IBM banks are numbered 0 to about 3.2 million.</span></div>
+      <div class="field"><label for="f-to">Receiving bank number</label>
+        <input id="f-to" name="to" type="number" inputmode="numeric" min="0" step="1" value="2131347"></div>
+      <div class="field"><span class="soft" id="same-l">Account</span>
+        <label class="toggle"><input type="checkbox" id="f-same" name="same"> Sent back to the same account</label></div>
+    </form>
+    <div class="verdict" aria-live="polite">
+      <p class="soft" id="checker-note">Share of laundering among the training transfers that end in the same leaf</p>
+      <p class="score num" id="v-score">81%</p>
+      <div class="meter" aria-hidden="true"><i id="v-meter"></i></div>
+      <p class="call flag" id="v-call">Flagged as laundering</p>
+      <ol class="path" id="v-path" aria-label="Questions the tree asked"></ol>
+      <noscript><p>The tree needs JavaScript to run. Its rules are in <code>docs/model/tree.js</code>.</p></noscript>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="results" aria-labelledby="results-h">
+  <div class="results-head"><h2 id="results-h" class="h2 rise">How the models scored when rerun</h2></div>
+  <div class="results">
+    <div class="side rise" style="--i:1">
+      <p class="lead">The notebook on GitHub was saved before its model cells ran, so it holds charts but no model scores. To fill that gap, the same steps were run again on one laptop in December 2026, on the exact file the notebook reads.</p>
+      <p>Each model was trained once and scored on the same 177,233 held out transfers. The notebook's 10 fold cross validation and its Keras network were not repeated. The script and the raw numbers are in <a href="https://github.com/rafsunsheikh/money_laundering/tree/main/reproduce"><code>reproduce/</code></a>.</p>
+      <figure>
+        <div class="chart-frame"><img src="img/notebook/laundering-by-hour.png" width="868" height="547" loading="lazy" alt="Histogram from the notebook: laundering transfers by hour of day, highest between 11:00 and 16:00 at about 21,000 to 22,000 per hour, lowest late at night at about 11,000."></div>
+        <figcaption>From the notebook: laundering transfers peak between 11:00 and 16:00.</figcaption>
+      </figure>
+    </div>
+    <div class="table-wrap rise" style="--i:2" data-ui>
+      <table>
+        <caption>Test set, laundering as the positive class. Sorted by F1.</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col" class="r">Accuracy</th><th scope="col" class="r hide-col">Precision</th><th scope="col" class="r">Recall</th><th scope="col" class="r">F1</th></tr></thead>
+        <tbody id="results-body">
+          <tr class="best"><td>CatBoost (1,000 iterations)<span class="bar"><i style="width:89.7%"></i></span></td><td class="r num">0.905</td><td class="r num hide-col">0.847</td><td class="r num">0.953</td><td class="r num">0.897</td></tr>
+          <tr><td>XGBoost (RobustScaler pipeline)<span class="bar"><i style="width:89.6%"></i></span></td><td class="r num">0.904</td><td class="r num hide-col">0.847</td><td class="r num">0.951</td><td class="r num">0.896</td></tr>
+          <tr><td>XGBoost (2,000 trees)<span class="bar"><i style="width:89.0%"></i></span></td><td class="r num">0.901</td><td class="r num hide-col">0.863</td><td class="r num">0.919</td><td class="r num">0.890</td></tr>
+          <tr><td>Random forest (RobustScaler pipeline)<span class="bar"><i style="width:88.9%"></i></span></td><td class="r num">0.899</td><td class="r num hide-col">0.858</td><td class="r num">0.922</td><td class="r num">0.889</td></tr>
+          <tr><td>Decision tree (tuned, gini, depth 8)<span class="bar"><i style="width:88.3%"></i></span></td><td class="r num">0.889</td><td class="r num hide-col">0.814</td><td class="r num">0.966</td><td class="r num">0.883</td></tr>
+          <tr><td>Extra trees (RobustScaler pipeline)<span class="bar"><i style="width:87.4%"></i></span></td><td class="r num">0.889</td><td class="r num hide-col">0.859</td><td class="r num">0.890</td><td class="r num">0.874</td></tr>
+          <tr><td>Decision tree (default)<span class="bar"><i style="width:85.3%"></i></span></td><td class="r num">0.872</td><td class="r num hide-col">0.855</td><td class="r num">0.851</td><td class="r num">0.853</td></tr>
+          <tr><td>MLP (scikit-learn)<span class="bar"><i style="width:85.2%"></i></span></td><td class="r num">0.874</td><td class="r num hide-col">0.870</td><td class="r num">0.835</td><td class="r num">0.852</td></tr>
+          <tr><td>Logistic regression (default)<span class="bar"><i style="width:84.9%"></i></span></td><td class="r num">0.871</td><td class="r num hide-col">0.863</td><td class="r num">0.836</td><td class="r num">0.849</td></tr>
+          <tr><td>Logistic regression (tuned, C=0.001, l2)<span class="bar"><i style="width:84.9%"></i></span></td><td class="r num">0.871</td><td class="r num hide-col">0.863</td><td class="r num">0.836</td><td class="r num">0.849</td></tr>
+        </tbody>
+      </table>
+      <p class="table-note">Run on macOS with Python 3.12, scikit-learn 1.10.0, XGBoost 3.4.1 and CatBoost 1.2.10. Numbers will move a little on other machines. AdaBoost was only rerun in the smaller same file check (accuracy 0.872), because on the full data it would take hours on a laptop.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="charts-h">
+  <div class="charts-head">
+    <h2 id="charts-h" class="h2 rise">What the data looks like</h2>
+    <p class="rise" style="--i:1">Four of the charts the notebook drew while exploring the balanced data, shown exactly as it saved them.</p>
+  </div>
+  <div class="charts">
+    <figure class="c1 rise"><div class="chart-frame"><img src="img/notebook/currency-by-label.png" width="1272" height="833" loading="lazy" alt="Two bar charts from the notebook comparing normal and laundering transfers for each receiving and paying currency. US dollar and euro dominate both groups."></div>
+      <figcaption>Currencies, normal against laundering. US dollar and euro lead in both groups, so currency alone says little.</figcaption></figure>
+    <figure class="c2 rise" style="--i:1"><div class="chart-frame"><img src="img/notebook/laundering-by-day.png" width="868" height="547" loading="lazy" alt="Line chart from the notebook: laundering transfers per day of the month, falling from about 15,000 early in the month to about 10,000 after day 17."></div>
+      <figcaption>Laundering transfers by day of the month.</figcaption></figure>
+    <figure class="c3 rise"><div class="chart-frame"><img src="img/notebook/different-account.png" width="683" height="547" loading="lazy" alt="Two by two table from the notebook: of 386,163 laundering transfers, 385,575 go to a different account and 588 to the same account; of 500,000 normal transfers, 460,143 go to a different account and 39,857 to the same one."></div>
+      <figcaption>Laundering almost never goes back to the same account: 588 of 386,163 times. The notebook titles this table "Confusion Matrix", but it is a count of the data, not a model result.</figcaption></figure>
+    <figure class="c4 rise" style="--i:1"><div class="chart-frame"><img src="img/notebook/payment-format.png" width="880" height="461" loading="lazy" alt="Bar chart from the notebook: ACH is the most common payment format at about 380,000 transfers, then cheque, credit card, cash, reinvestment, wire and Bitcoin."></div>
+      <figcaption>Payment formats in the balanced data. ACH turns out to matter most for the models.</figcaption></figure>
+  </div>
+</section>
+
+<section class="limits" id="limits" aria-labelledby="limits-h">
+  <div class="wrap limits-grid">
+    <h2 id="limits-h" class="h2 rise">Read the scores with care</h2>
+    <p class="lead rise" style="--i:1">The scores are real, but they answer a narrower question than "can this catch money laundering". Four things checked while rerunning the work:</p>
+
+    <div class="limit rise">
+      <h3>The two classes come from different simulated months.</h3>
+      <p>Every normal transfer comes from one IBM file and is dated September 2022. Most laundering transfers come from the other five files and run from August 2022 to January 2023.</p>
+      <div class="legend"><span><i style="background:#2b170a"></i>Normal</span><span><i style="background:#7a2e12"></i>Laundering</span></div>
+      <div class="month-bars num" data-ui role="img" aria-label="Transfers per month in the balanced data. August 2022: 0 normal, 72,235 laundering. September 2022: 500,000 normal, 158,402 laundering. October: 0 normal, 109,145 laundering. November: 0 normal, 41,926 laundering. December: 0 normal, 4,279 laundering. January 2023: 0 normal, 176 laundering.">
+        <div><span>Aug 2022</span><span class="track"><i class="l" style="width:10.9%"></i></span><span>72,235</span></div>
+        <div><span>Sep 2022</span><span class="track"><i class="n" style="width:75.9%"></i><i class="l" style="width:24.1%"></i></span><span>658,402</span></div>
+        <div><span>Oct 2022</span><span class="track"><i class="l" style="width:16.6%"></i></span><span>109,145</span></div>
+        <div><span>Nov 2022</span><span class="track"><i class="l" style="width:6.4%"></i></span><span>41,926</span></div>
+        <div><span>Dec 2022</span><span class="track"><i class="l" style="width:0.65%"></i></span><span>4,279</span></div>
+        <div><span>Jan 2023</span><span class="track"><i class="l" style="width:0.03%"></i></span><span>176</span></div>
+      </div>
+      <p>The date is dropped before training, so the models cannot read it directly. A same file check (next) shows how much this mixing matters.</p>
+    </div>
+
+    <div class="limit rise" style="--i:1">
+      <h3>Inside one file, the scores barely drop.</h3>
+      <p class="big num" id="same-file-big">0.88</p>
+      <p id="same-file-text">Running the same steps inside IBM's HI-Small file alone, where both classes share one simulated world, XGBoost still reaches about 0.88 accuracy on 2,376 test transfers. The share of laundering among ACH transfers is about 84% in both datasets, so the main signal is real, not an artefact of mixing files.</p>
+    </div>
+
+    <div class="limit rise">
+      <h3>Real laundering is rare, and the test set is not.</h3>
+      <p class="big num" id="rare-big">1 in 981</p>
+      <p id="rare-text">That is the share of laundering in IBM's HI-Small file. The test set here is 44% laundering. At 1 in 981, a model that flags 95% of laundering but also 13% of normal transfers would be right less than 1% of the times it raises a flag. This is arithmetic on the rerun numbers, not a separate experiment.</p>
+    </div>
+
+    <div class="limit rise" style="--i:1">
+      <h3>Some features are labels, not quantities.</h3>
+      <p>Bank numbers are fed to the models as plain numbers, so bank 70 counts as "less than" bank 71. The tree on this page leans on the sending bank number for 18% of its decisions. The scaler is also fitted before the train and test split. Both are worth fixing in a next version; neither was changed here, so the rerun stays comparable with the notebook.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap faq" id="faq" aria-labelledby="faq-h">
+  <h2 id="faq-h" class="rise">Questions people ask</h2>
+  <div class="faq-list">
+    <div>
+      <details class="rise"><summary>Is any of this real banking data?</summary>
+        <p>No. IBM generated every transfer with a simulator of people, companies and banks, and planted laundering patterns in it. The account and bank numbers belong to no one. The data is described in Altman and others, "Realistic Synthetic Financial Transactions for Anti-Money Laundering Models" (NeurIPS 2023).</p></details>
+      <details class="rise"><summary>How do I run the notebooks?</summary>
+        <p>The easiest way is on Kaggle: open <a href="https://www.kaggle.com/code/rafsunsheikh/extract-aml-data">Extract AML Data</a>, or attach the <a href="https://www.kaggle.com/datasets/rafsunsheikh/ibm-anti-money-laundering-dataset-extracted">extracted dataset</a> to <code>Anti_money_laundering.ipynb</code>. To run locally, download the data and change the <code>/kaggle/input/</code> paths.</p></details>
+      <details class="rise"><summary>How do I repeat the rerun on this page?</summary>
+        <p>Install pandas, scikit-learn, XGBoost and CatBoost, download <code>LI-Medium_and_all_filtered.csv</code>, then run <code>python reproduce/rerun_models.py extracted PATH</code>. It writes <code>reproduce/results/extracted.json</code>. The tests for the data steps run with <code>pytest reproduce</code>.</p></details>
+      <details class="rise"><summary>Which model is best?</summary>
+        <p>On this data the tree ensembles lead: XGBoost, random forest and CatBoost all land near 0.90 accuracy. The gap to a plain decision tree of depth 8 is small, and that tree is easy to read, which is why it is the one you can try above.</p></details>
+      <details class="rise"><summary>Could a bank use this?</summary>
+        <p>Not as it is. It looks at one transfer at a time, while real laundering shows up in chains of transfers between accounts. IBM's own paper points to graph models for that. Treat this project as a careful baseline and a study of the data.</p></details>
+      <details class="rise"><summary>What licence covers the code and the data?</summary>
+        <p>The code is under the MIT licence. IBM's dataset is shared on Kaggle under the Community Data License Agreement, Sharing, version 1.0. The typeface is Bricolage Grotesque under the SIL Open Font License.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot-top">
+    <div class="notes">
+      <span>Anti money laundering detection, a machine learning project by MD Rafsun Sheikh, 2024.</span>
+      <span>Data: <a href="https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml">IBM Transactions for Anti Money Laundering</a> by Erik Altman and others, CDLA Sharing 1.0.</span>
+    </div>
+    <a class="top" href="#top">Back to top</a>
+  </div>
+  <div></div>
+  <div class="wrap foot-big">
+    <p>Read the code, run the notebooks, open an issue:</p>
+    <a href="https://github.com/rafsunsheikh/money_laundering">github.com/rafsunsheikh/<wbr>money_laundering</a>
+  </div>
+  <div class="wrap foot-meta">
+    <span><a href="https://rafsunsheikh.github.io/">rafsunsheikh.github.io</a> · <a href="https://github.com/rafsunsheikh/money_laundering/blob/main/LICENSE">MIT licence</a></span>
+    <span>Charts are the notebook's own outputs. Bricolage Grotesque by Mathieu Triay, SIL Open Font License.</span>
+    <span>Kaggle, 2024. Rerun December 2026.</span>
+  </div>
+</footer>
+
+<script src="model/tree.js"></script>
+<script>
+(function () {
+  document.documentElement.classList.add("js");
+
+  // Entrances: each part rises once as it enters. Content stays visible without script.
+  var items = document.querySelectorAll(".rise");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    items.forEach(function (el) { io.observe(el); });
+  } else { items.forEach(function (el) { el.classList.add("in"); }); }
+
+  // The live decision tree.
+  var T = window.AML_TREE;
+  var form = document.getElementById("checker");
+  if (!T || !form) return;
+  var currencies = Object.keys(T.currency_frequency["Payment Currency"]).sort();
+  ["f-paycur", "f-reccur"].forEach(function (id) {
+    var sel = document.getElementById(id);
+    currencies.forEach(function (c) { var o = document.createElement("option"); o.textContent = c; sel.appendChild(o); });
+  });
+  var presets = [
+    { format: "ACH", amount: 834.61, paycur: "Euro", reccur: "Euro", time: "14:16", from: 1142614, to: 2131347, same: false },
+    { format: "Credit Card", amount: 149.82, paycur: "Canadian Dollar", reccur: "Canadian Dollar", time: "00:29", from: 110154, to: 29, same: false },
+    { format: "Cheque", amount: 211166.76, paycur: "Mexican Peso", reccur: "Mexican Peso", time: "19:21", from: 112, to: 112, same: true }
+  ];
+  var el = function (id) { return document.getElementById(id); };
+  function setPreset(i) {
+    var p = presets[i];
+    el("f-format").value = p.format; el("f-amount").value = p.amount; el("f-paycur").value = p.paycur;
+    el("f-reccur").value = p.reccur; el("f-time").value = p.time; el("f-from").value = p.from;
+    el("f-to").value = p.to; el("f-same").checked = p.same;
+    document.querySelectorAll(".chip").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.preset == i)); });
+    run();
+  }
+  var names = {
+    "From Bank": "Sending bank number", "To Bank": "Receiving bank number", "Amount Received": "Amount",
+    "Amount Paid": "Amount", "Receiving Currency": "Received in (how common)", "Payment Currency": "Paid in (how common)",
+    "Hour": "Hour", "Minutes": "Minute", "Different Account": "Different account"
+  };
+  function raw() {
+    var t = (el("f-time").value || "00:00").split(":");
+    var amount = parseFloat(el("f-amount").value) || 0;
+    var fmt = el("f-format").value;
+    var v = {
+      "From Bank": parseFloat(el("f-from").value) || 0, "To Bank": parseFloat(el("f-to").value) || 0,
+      "Amount Received": amount, "Amount Paid": amount,
+      "Receiving Currency": T.currency_frequency["Receiving Currency"][el("f-reccur").value] || 0,
+      "Payment Currency": T.currency_frequency["Payment Currency"][el("f-paycur").value] || 0,
+      "Hour": parseInt(t[0], 10) || 0, "Minutes": parseInt(t[1], 10) || 0,
+      "Different Account": el("f-same").checked ? 0 : 1
+    };
+    T.features.forEach(function (f) { if (f.indexOf("Payment Format_") === 0) v[f] = f === "Payment Format_" + fmt ? 1 : 0; });
+    return v;
+  }
+  function describe(f, goesLeft, rawValue, threshold) {
+    if (f.indexOf("Payment Format_") === 0) {
+      var name = f.replace("Payment Format_", "");
+      return "Paid by " + name + "? <b>" + (rawValue ? "yes" : "no") + "</b>";
+    }
+    if (f === "Different Account") return "Sent to a different account? <b>" + (rawValue ? "yes" : "no") + "</b>";
+    var shown = f.indexOf("Currency") > -1 ? (rawValue * 100).toFixed(1) + "% of transfers" : Number(rawValue).toLocaleString("en");
+    var cut = f.indexOf("Currency") > -1 ? (threshold * 100).toFixed(1) + "%" : Math.round(threshold).toLocaleString("en");
+    return (names[f] || f) + " " + (goesLeft ? "at most " : "above ") + cut + "? <b>" + shown + "</b>";
+  }
+  function run() {
+    var v = raw(), node = 0, steps = [];
+    while (T.left[node] !== -1) {
+      var k = T.feature[node], f = T.features[k];
+      var x = (v[f] - T.mean[k]) / (T.std[k] || 1);
+      var goesLeft = x <= T.threshold[node];
+      var cutRaw = T.threshold[node] * T.std[k] + T.mean[k];
+      steps.push(describe(f, goesLeft, v[f], cutRaw));
+      node = goesLeft ? T.left[node] : T.right[node];
+    }
+    var p = T.p_laundering[node], pct = Math.round(p * 100);
+    el("v-score").textContent = pct + "%";
+    el("v-meter").style.width = pct + "%";
+    var call = el("v-call");
+    call.textContent = p >= 0.5 ? "Flagged as laundering" : "Looks like a normal transfer";
+    call.classList.toggle("flag", p >= 0.5);
+    el("v-path").innerHTML = steps.slice(0, 5).map(function (s) { return "<li>" + s + "</li>"; }).join("") +
+      (steps.length > 5 ? "<li>and " + (steps.length - 5) + " more questions, ending in a leaf of " + T.samples[node].toLocaleString("en") + " training transfers</li>" : "<li>Leaf of " + T.samples[node].toLocaleString("en") + " training transfers</li>");
+  }
+  form.addEventListener("input", function () {
+    document.querySelectorAll(".chip").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+    run();
+  });
+  document.querySelectorAll(".chip").forEach(function (b) { b.addEventListener("click", function () { setPreset(+b.dataset.preset); }); });
+  setPreset(0);
+})();
+</script>
+</body>
+</html>

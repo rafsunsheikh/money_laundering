@@ -1,0 +1,6 @@
+# Versions used for the December 2026 rerun (Python 3.12)
+pandas==3.1.2
+scikit-learn==1.10.0
+xgboost==3.4.1
+catboost==1.2.10
+pytest

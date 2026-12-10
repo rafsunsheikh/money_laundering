@@ -1,0 +1,191 @@
+{
+  "mode": "same-file",
+  "input": "HI-Small_Trans.csv",
+  "rows": 11880,
+  "laundering_rows": 5177,
+  "features": [
+    "From Bank",
+    "To Bank",
+    "Amount Received",
+    "Receiving Currency",
+    "Amount Paid",
+    "Payment Currency",
+    "Hour",
+    "Minutes",
+    "Different Account",
+    "Payment Format_ACH",
+    "Payment Format_Bitcoin",
+    "Payment Format_Cash",
+    "Payment Format_Cheque",
+    "Payment Format_Credit Card",
+    "Payment Format_Reinvestment",
+    "Payment Format_Wire"
+  ],
+  "train_rows": 9504,
+  "test_rows": 2376,
+  "versions": {
+    "python": "3.12.13",
+    "scikit-learn": "1.10.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "pandas": "3.1.2"
+  },
+  "machine": "Darwin arm64",
+  "run_date": "2026-12-10",
+  "models": {
+    "Logistic regression (default)": {
+      "accuracy": 0.8691,
+      "precision": 0.8461,
+      "recall": 0.8551,
+      "f1": 0.8506,
+      "roc_auc": 0.8971,
+      "confusion": {
+        "tn": 1180,
+        "fp": 161,
+        "fn": 150,
+        "tp": 885
+      },
+      "train_seconds": 0.1
+    },
+    "Logistic regression (tuned, C=0.001, l2)": {
+      "accuracy": 0.8666,
+      "precision": 0.84,
+      "recall": 0.857,
+      "f1": 0.8484,
+      "roc_auc": 0.8959,
+      "confusion": {
+        "tn": 1172,
+        "fp": 169,
+        "fn": 148,
+        "tp": 887
+      },
+      "train_seconds": 0.0
+    },
+    "Decision tree (default)": {
+      "accuracy": 0.8476,
+      "precision": 0.8302,
+      "recall": 0.8174,
+      "f1": 0.8238,
+      "roc_auc": 0.8442,
+      "confusion": {
+        "tn": 1168,
+        "fp": 173,
+        "fn": 189,
+        "tp": 846
+      },
+      "train_seconds": 0.3
+    },
+    "Decision tree (tuned, gini, depth 8)": {
+      "accuracy": 0.8704,
+      "precision": 0.8175,
+      "recall": 0.9043,
+      "f1": 0.8587,
+      "roc_auc": 0.9283,
+      "confusion": {
+        "tn": 1132,
+        "fp": 209,
+        "fn": 99,
+        "tp": 936
+      },
+      "train_seconds": 0.1
+    },
+    "XGBoost (RobustScaler pipeline)": {
+      "accuracy": 0.8843,
+      "precision": 0.8448,
+      "recall": 0.8995,
+      "f1": 0.8713,
+      "roc_auc": 0.9555,
+      "confusion": {
+        "tn": 1170,
+        "fp": 171,
+        "fn": 104,
+        "tp": 931
+      },
+      "train_seconds": 0.9
+    },
+    "Random forest (RobustScaler pipeline)": {
+      "accuracy": 0.8847,
+      "precision": 0.8533,
+      "recall": 0.8879,
+      "f1": 0.8703,
+      "roc_auc": 0.957,
+      "confusion": {
+        "tn": 1183,
+        "fp": 158,
+        "fn": 116,
+        "tp": 919
+      },
+      "train_seconds": 1.7
+    },
+    "Extra trees (RobustScaler pipeline)": {
+      "accuracy": 0.8771,
+      "precision": 0.8548,
+      "recall": 0.8647,
+      "f1": 0.8598,
+      "roc_auc": 0.943,
+      "confusion": {
+        "tn": 1189,
+        "fp": 152,
+        "fn": 140,
+        "tp": 895
+      },
+      "train_seconds": 1.0
+    },
+    "AdaBoost (random forest base, 200)": {
+      "accuracy": 0.8716,
+      "precision": 0.8265,
+      "recall": 0.8928,
+      "f1": 0.8583,
+      "roc_auc": 0.9454,
+      "confusion": {
+        "tn": 1147,
+        "fp": 194,
+        "fn": 111,
+        "tp": 924
+      },
+      "train_seconds": 95.7
+    },
+    "CatBoost (1,000 iterations)": {
+      "accuracy": 0.8792,
+      "precision": 0.8406,
+      "recall": 0.8918,
+      "f1": 0.8654,
+      "roc_auc": 0.9545,
+      "confusion": {
+        "tn": 1166,
+        "fp": 175,
+        "fn": 112,
+        "tp": 923
+      },
+      "train_seconds": 4.6
+    },
+    "XGBoost (2,000 trees)": {
+      "accuracy": 0.8784,
+      "precision": 0.846,
+      "recall": 0.8812,
+      "f1": 0.8632,
+      "roc_auc": 0.9454,
+      "confusion": {
+        "tn": 1175,
+        "fp": 166,
+        "fn": 123,
+        "tp": 912
+      },
+      "train_seconds": 7.8
+    },
+    "MLP (scikit-learn)": {
+      "accuracy": 0.8725,
+      "precision": 0.8533,
+      "recall": 0.8541,
+      "f1": 0.8537,
+      "roc_auc": 0.9156,
+      "confusion": {
+        "tn": 1189,
+        "fp": 152,
+        "fn": 151,
+        "tp": 884
+      },
+      "train_seconds": 6.5
+    }
+  }
+}

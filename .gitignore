@@ -1,0 +1,6 @@
+.taste-skill/
+catboost_info/
+__pycache__/
+.pytest_cache/
+.playwright-mcp/
+.DS_Store

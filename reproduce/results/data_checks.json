@@ -1,0 +1,94 @@
+{
+ "extracted": {
+  "ACH": {
+   "share_laundering": 0.8435,
+   "rows": 383779
+  },
+  "Bitcoin": {
+   "share_laundering": 0.2659,
+   "rows": 14041
+  },
+  "Cash": {
+   "share_laundering": 0.1469,
+   "rows": 59299
+  },
+  "Cheque": {
+   "share_laundering": 0.1398,
+   "rows": 225139
+  },
+  "Credit Card": {
+   "share_laundering": 0.1189,
+   "rows": 155866
+  },
+  "Reinvestment": {
+   "share_laundering": 0.0,
+   "rows": 30370
+  },
+  "Wire": {
+   "share_laundering": 0.0005,
+   "rows": 17669
+  }
+ },
+ "extracted_months": {
+  "2022/08": {
+   "normal": 0,
+   "laundering": 72235
+  },
+  "2022/09": {
+   "normal": 500000,
+   "laundering": 158402
+  },
+  "2022/10": {
+   "normal": 0,
+   "laundering": 109145
+  },
+  "2022/11": {
+   "normal": 0,
+   "laundering": 41926
+  },
+  "2022/12": {
+   "normal": 0,
+   "laundering": 4279
+  },
+  "2023/01": {
+   "normal": 0,
+   "laundering": 176
+  }
+ },
+ "hi_small": {
+  "ACH": {
+   "share_laundering": 0.8494,
+   "rows": 5278
+  },
+  "Bitcoin": {
+   "share_laundering": 0.2171,
+   "rows": 258
+  },
+  "Cash": {
+   "share_laundering": 0.1525,
+   "rows": 708
+  },
+  "Cheque": {
+   "share_laundering": 0.1156,
+   "rows": 2803
+  },
+  "Credit Card": {
+   "share_laundering": 0.1045,
+   "rows": 1972
+  },
+  "Reinvestment": {
+   "share_laundering": 0.0,
+   "rows": 615
+  },
+  "Wire": {
+   "share_laundering": 0.0,
+   "rows": 246
+  }
+ },
+ "hi_small_months": {
+  "2022/09": {
+   "normal": 6703,
+   "laundering": 5177
+  }
+ }
+}

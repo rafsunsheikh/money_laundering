@@ -1,0 +1,177 @@
+{
+  "mode": "extracted",
+  "input": "LI-Medium_and_all_filtered.csv",
+  "rows": 886163,
+  "laundering_rows": 386163,
+  "features": [
+    "From Bank",
+    "To Bank",
+    "Amount Received",
+    "Receiving Currency",
+    "Amount Paid",
+    "Payment Currency",
+    "Hour",
+    "Minutes",
+    "Different Account",
+    "Payment Format_ACH",
+    "Payment Format_Bitcoin",
+    "Payment Format_Cash",
+    "Payment Format_Cheque",
+    "Payment Format_Credit Card",
+    "Payment Format_Reinvestment",
+    "Payment Format_Wire"
+  ],
+  "train_rows": 708930,
+  "test_rows": 177233,
+  "versions": {
+    "python": "3.12.13",
+    "scikit-learn": "1.10.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "pandas": "3.1.2"
+  },
+  "machine": "Darwin arm64",
+  "run_date": "2026-12-10",
+  "models": {
+    "Logistic regression (default)": {
+      "accuracy": 0.8709,
+      "precision": 0.8634,
+      "recall": 0.8359,
+      "f1": 0.8494,
+      "roc_auc": 0.9007,
+      "confusion": {
+        "tn": 89787,
+        "fp": 10213,
+        "fn": 12672,
+        "tp": 64561
+      },
+      "train_seconds": 1.2
+    },
+    "Logistic regression (tuned, C=0.001, l2)": {
+      "accuracy": 0.8709,
+      "precision": 0.8634,
+      "recall": 0.8359,
+      "f1": 0.8494,
+      "roc_auc": 0.9006,
+      "confusion": {
+        "tn": 89784,
+        "fp": 10216,
+        "fn": 12672,
+        "tp": 64561
+      },
+      "train_seconds": 1.2
+    },
+    "Decision tree (default)": {
+      "accuracy": 0.872,
+      "precision": 0.8549,
+      "recall": 0.8506,
+      "f1": 0.8527,
+      "roc_auc": 0.8695,
+      "confusion": {
+        "tn": 88850,
+        "fp": 11150,
+        "fn": 11542,
+        "tp": 65691
+      },
+      "train_seconds": 15.3
+    },
+    "Decision tree (tuned, gini, depth 8)": {
+      "accuracy": 0.8886,
+      "precision": 0.8136,
+      "recall": 0.9656,
+      "f1": 0.8831,
+      "roc_auc": 0.9468,
+      "confusion": {
+        "tn": 82915,
+        "fp": 17085,
+        "fn": 2659,
+        "tp": 74574
+      },
+      "train_seconds": 4.0
+    },
+    "XGBoost (RobustScaler pipeline)": {
+      "accuracy": 0.9038,
+      "precision": 0.8469,
+      "recall": 0.9512,
+      "f1": 0.896,
+      "roc_auc": 0.9705,
+      "confusion": {
+        "tn": 86720,
+        "fp": 13280,
+        "fn": 3772,
+        "tp": 73461
+      },
+      "train_seconds": 8.1
+    },
+    "Random forest (RobustScaler pipeline)": {
+      "accuracy": 0.8994,
+      "precision": 0.858,
+      "recall": 0.9218,
+      "f1": 0.8888,
+      "roc_auc": 0.9675,
+      "confusion": {
+        "tn": 88222,
+        "fp": 11778,
+        "fn": 6043,
+        "tp": 71190
+      },
+      "train_seconds": 82.6
+    },
+    "Extra trees (RobustScaler pipeline)": {
+      "accuracy": 0.8886,
+      "precision": 0.8591,
+      "recall": 0.8903,
+      "f1": 0.8744,
+      "roc_auc": 0.9621,
+      "confusion": {
+        "tn": 88718,
+        "fp": 11282,
+        "fn": 8470,
+        "tp": 68763
+      },
+      "train_seconds": 37.7
+    },
+    "CatBoost (1,000 iterations)": {
+      "accuracy": 0.9046,
+      "precision": 0.847,
+      "recall": 0.9533,
+      "f1": 0.897,
+      "roc_auc": 0.9708,
+      "confusion": {
+        "tn": 86701,
+        "fp": 13299,
+        "fn": 3607,
+        "tp": 73626
+      },
+      "train_seconds": 127.8
+    },
+    "XGBoost (2,000 trees)": {
+      "accuracy": 0.9014,
+      "precision": 0.8632,
+      "recall": 0.9193,
+      "f1": 0.8904,
+      "roc_auc": 0.9694,
+      "confusion": {
+        "tn": 88747,
+        "fp": 11253,
+        "fn": 6230,
+        "tp": 71003
+      },
+      "train_seconds": 43.2
+    },
+    "MLP (scikit-learn)": {
+      "accuracy": 0.8737,
+      "precision": 0.8698,
+      "recall": 0.8353,
+      "f1": 0.8522,
+      "roc_auc": 0.9393,
+      "confusion": {
+        "tn": 90340,
+        "fp": 9660,
+        "fn": 12718,
+        "tp": 64515
+      },
+      "train_seconds": 252.8
+    }
+  }
+}

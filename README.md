@@ -11,6 +11,8 @@
   <p align="center">
     Machine learning and neural network models that flag money laundering transactions in the IBM synthetic transactions dataset.
     <br /><br />
+    <a href="https://rafsunsheikh.github.io/money_laundering/"><strong>Project page »</strong></a>
+    &middot;
     <a href="#getting-started"><strong>Get started »</strong></a>
     <br /><br />
     <a href="#methodology">Methodology</a>
@@ -37,12 +39,17 @@
     </li>
     <li><a href="#usage">Usage</a></li>
     <li><a href="#methodology">Methodology</a></li>
+    <li><a href="#rerun-results-december-2026">Rerun results (December 2026)</a></li>
+    <li><a href="#limits">Limits</a></li>
+    <li><a href="#credits">Credits</a></li>
     <li><a href="#license">License</a></li>
     <li><a href="#contact">Contact</a></li>
   </ol>
 </details>
 
 ## About The Project
+
+Project page: https://rafsunsheikh.github.io/money_laundering/
 
 Money laundering hides the source of illegal money by moving it through many ordinary looking transactions. This project treats the problem as binary classification: given one bank transaction, predict whether it is laundering (`Is Laundering = 1`) or not (`0`).
 
@@ -58,6 +65,8 @@ The work has two parts:
 The source is the [IBM Transactions for Anti Money Laundering (AML)][ibm-dataset] dataset on Kaggle. It contains synthetic bank transactions split into six files: `HI-Small`, `HI-Medium`, `HI-Large`, `LI-Small`, `LI-Medium` and `LI-Large`.
 
 The extracted dataset used for modelling is published on Kaggle as [IBM_Anti_Money_Laundering_dataset_Extracted][extracted-dataset].
+
+The data is synthetic. IBM made it with a simulator of people, companies and banks and planted laundering patterns in it, so no row belongs to a real person or a real account (Altman and others, "Realistic Synthetic Financial Transactions for Anti-Money Laundering Models", NeurIPS 2023 Datasets and Benchmarks). The IBM dataset is shared on Kaggle under the Community Data License Agreement, Sharing, version 1.0 (CDLA-Sharing-1.0).
 
 Each transaction has these columns: `Timestamp`, `From Bank`, `Account`, `To Bank`, `Account.1`, `Amount Received`, `Receiving Currency`, `Amount Paid`, `Payment Currency`, `Payment Format` and `Is Laundering`.
 
@@ -173,6 +182,63 @@ A multinomial naive Bayes model is also written but is commented out in the note
 ### 6. Evaluation
 
 Models are compared on accuracy, precision, recall and F1 score for both the training and the test set, plus confusion matrices. The neural networks are also checked with ROC curves, ROC AUC and precision recall curves. The boosting models save their scores to `model_results.csv` and their cross validation scores to `cross_validation.csv`.
+
+The copy of `Anti_money_laundering.ipynb` in this repository was saved before its model cells ran. It keeps the charts from the exploration, but it holds no model scores. The next section fills that gap with a rerun.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Rerun results (December 2026)
+
+The folder [`reproduce/`](reproduce) repeats the notebook's data steps and model settings as plain Python scripts, so the scores can be checked on one machine:
+
+* `aml_pipeline.py` balances the data, builds the same 16 features, fits the scaler and makes the same stratified 80/20 split.
+* `rerun_models.py` trains each model once and scores it on the test split. It writes `reproduce/results/<mode>.json`.
+* `export_tree.py` retrains the tuned decision tree and writes `docs/model/tree.js`, which the project page runs in the browser.
+* `test_aml_pipeline.py` checks the data steps (`pytest reproduce`).
+
+To run it, install the packages in `reproduce/requirements.txt`, download `LI-Medium_and_all_filtered.csv` from the [extracted dataset][extracted-dataset], then:
+
+```sh
+python reproduce/rerun_models.py extracted PATH/LI-Medium_and_all_filtered.csv
+```
+
+Run on an Apple silicon Mac (macOS) with Python 3.12, scikit-learn 1.10.0, XGBoost 3.4.1 and CatBoost 1.2.10. Test set of 177,233 transfers, laundering as the positive class:
+
+| Model | Accuracy | Precision | Recall | F1 | ROC AUC |
+|-------|---------:|----------:|-------:|---:|--------:|
+| CatBoost (1,000 iterations) | 0.905 | 0.847 | 0.953 | 0.897 | 0.971 |
+| XGBoost (RobustScaler pipeline) | 0.904 | 0.847 | 0.951 | 0.896 | 0.971 |
+| XGBoost (2,000 trees) | 0.901 | 0.863 | 0.919 | 0.890 | 0.969 |
+| Random forest (RobustScaler pipeline) | 0.899 | 0.858 | 0.922 | 0.889 | 0.968 |
+| Decision tree (tuned, gini, depth 8) | 0.889 | 0.814 | 0.966 | 0.883 | 0.947 |
+| Extra trees (RobustScaler pipeline) | 0.889 | 0.859 | 0.890 | 0.874 | 0.962 |
+| Decision tree (default) | 0.872 | 0.855 | 0.851 | 0.853 | 0.870 |
+| MLP (scikit-learn) | 0.874 | 0.870 | 0.835 | 0.852 | 0.939 |
+| Logistic regression (default) | 0.871 | 0.863 | 0.836 | 0.849 | 0.901 |
+| Logistic regression (tuned, C=0.001, l2) | 0.871 | 0.863 | 0.836 | 0.849 | 0.901 |
+
+Not repeated: the 10 fold cross validation, the Keras network and the GridSearchCV searches (the tuned settings in the notebook were used directly). AdaBoost was only rerun in the smaller same file check below (accuracy 0.872); on the full training set it would take hours on a laptop.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Limits
+
+Read the scores with care. These points were found while rerunning the work:
+
+* **Normal and laundering rows come from different files.** Every normal row comes from `LI-Medium` and is dated September 2022. Most laundering rows (227,761 of 386,163) come from the other five files and are dated between August 2022 and January 2023. The date is dropped before training, so the models cannot read it directly.
+* **A same file check gives similar scores.** Running the same steps inside the `HI-Small` file alone (`python reproduce/rerun_models.py same-file PATH/HI-Small_Trans.csv`, 11,880 rows, 2,376 test rows) gives the XGBoost pipeline an accuracy of 0.884, against 0.904 on the extracted data. ACH is the payment format of about 84% of laundering rows in both. Results are in `reproduce/results/same-file.json`.
+* **Real laundering is rare.** In `HI-Small` only 5,177 of 5,078,345 rows (about 1 in 981) are laundering, while the test set here is 44% laundering. At 1 in 981, a model that catches 95% of laundering but also flags 13% of normal rows would be right less than 1% of the times it raises a flag. This is arithmetic on the rerun numbers, not a separate experiment.
+* **Bank numbers are used as plain numbers.** `From Bank` and `To Bank` are identifiers, but the models treat them as quantities. The tuned decision tree uses `From Bank` for about 18% of its splits by importance.
+* **The scaler is fitted before the split,** so the test rows leak a little into the scaling. This was kept in the rerun so the numbers stay comparable with the notebook.
+* The notebook's precision, recall and F1 use `average='weighted'`, while the rerun reports them for the laundering class only.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Credits
+
+* Data: [IBM Transactions for Anti Money Laundering (AML)][ibm-dataset] by Erik Altman and others at IBM, CDLA-Sharing-1.0. Paper: E. Altman and others, "Realistic Synthetic Financial Transactions for Anti-Money Laundering Models", NeurIPS 2023 Datasets and Benchmarks ([arXiv:2306.16424](https://arxiv.org/abs/2306.16424)).
+* Project page typeface: [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) by Mathieu Triay, SIL Open Font License 1.1 (`docs/fonts/OFL.txt`).
+* Charts on the project page are the notebook's own saved outputs.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
